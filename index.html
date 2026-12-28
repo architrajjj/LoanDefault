@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Default Risk | Predictive Pulse</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand-mark">P</div>
+        <div class="brand">PREDICTIVE<span>PULSE</span></div>
+        <p class="side-caption">RISK INTELLIGENCE</p>
+        <div class="side-active">▦ &nbsp; Loan risk assessment</div>
+        <div class="side-note">
+            <div class="status-dot"></div>
+            Model ready
+        </div>
+        <div class="side-footer">MACHINE LEARNING<br>LOGISTIC REGRESSION</div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">RISK ANALYSIS / LOAN DEFAULT</p>
+                <h1>Loan Default <span>Prediction</span></h1>
+                <p class="subheading">Enter applicant information to estimate the probability of loan default.</p>
+            </div>
+            <div class="model-pill"><span></span> MODEL ACTIVE</div>
+        </header>
+
+        {% if error %}
+        <div class="alert error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="/">
+            <section class="panel">
+                <div class="section-heading">
+                    <div><span class="step">01</span><h2>Financial profile</h2></div>
+                    <p>Applicant and loan details</p>
+                </div>
+                <div class="form-grid">
+                    {% for key, label in [
+                        ('Age','Age'), ('Income','Annual income'),
+                        ('LoanAmount','Loan amount'), ('CreditScore','Credit score'),
+                        ('MonthsEmployed','Months employed'), ('NumCreditLines','Number of credit lines'),
+                        ('InterestRate','Interest rate (%)'), ('DTIRatio','Debt-to-income ratio'),
+                        ('Education','Education level (0–3)')
+                    ] %}
+                    <label class="field">
+                        <span>{{ label }}</span>
+                        <input name="{{ key }}" type="number"
+                            min="{{ bounds[key][0] }}" max="{{ bounds[key][1] }}"
+                            step="{{ '1' if key in ['Age','NumCreditLines','Education'] else 'any' }}"
+                            value="{{ values.get(key, '') }}" required>
+                        <small>Allowed: {{ bounds[key][0] }} – {{ bounds[key][1] }}</small>
+                    </label>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="section-heading">
+                    <div><span class="step">02</span><h2>Applicant background</h2></div>
+                    <p>Choose the closest matching option</p>
+                </div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employment type</span>
+                        <select name="EmploymentType" required>
+                            <option value="">Select employment</option>
+                            {% for v in ['Full-time','Part-time','Self-employed','Unemployed'] %}
+                            <option value="{{ v }}" {% if values.get('EmploymentType') == v %}selected{% endif %}>{{ v }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Marital status</span>
+                        <select name="MaritalStatus" required>
+                            <option value="">Select status</option>
+                            {% for v in ['Divorced','Married','Single'] %}
+                            <option value="{{ v }}" {% if values.get('MaritalStatus') == v %}selected{% endif %}>{{ v }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Loan purpose</span>
+                        <select name="LoanPurpose" required>
+                            <option value="">Select purpose</option>
+                            {% for v in ['Auto','Business','Education','Home','Other'] %}
+                            <option value="{{ v }}" {% if values.get('LoanPurpose') == v %}selected{% endif %}>{{ v }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% for key, label in [
+                        ('HasMortgage','Has mortgage?'),
+                        ('HasDependents','Has dependents?'),
+                        ('HasCoSigner','Has co-signer?')
+                    ] %}
+                    <label class="field">
+                        <span>{{ label }}</span>
+                        <select name="{{ key }}" required>
+                            <option value="">Select</option>
+                            <option value="1" {% if values.get(key) == '1' %}selected{% endif %}>Yes</option>
+                            <option value="0" {% if values.get(key) == '0' %}selected{% endif %}>No</option>
+                        </select>
+                    </label>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <div class="submit-row">
+                <p>All fields are required. Values outside the dataset's observed numeric ranges are rejected.</p>
+                <button type="submit">ANALYZE LOAN RISK <span>→</span></button>
+            </div>
+        </form>
+
+        {% if result %}
+        <section class="result-panel">
+            <div class="result-top">
+                <div>
+                    <p class="eyebrow">MODEL OUTPUT</p>
+                    <h2>Prediction result</h2>
+                </div>
+                <div class="result-tag {% if result.prediction == 1 %}risk{% else %}safe{% endif %}">
+                    {{ result.risk_label }}
+                </div>
+            </div>
+            <div class="probability-grid">
+                <div class="prob-card primary">
+                    <p>DEFAULT PROBABILITY</p>
+                    <div class="percent">{{ "%.2f"|format(result.default_probability) }}<span>%</span></div>
+                    <div class="bar"><i style="width: {{ result.default_probability }}%"></i></div>
+                </div>
+                <div class="prob-card">
+                    <p>NON-DEFAULT PROBABILITY</p>
+                    <div class="percent">{{ "%.2f"|format(result.non_default_probability) }}<span>%</span></div>
+                    <div class="bar neutral"><i style="width: {{ result.non_default_probability }}%"></i></div>
+                </div>
+            </div>
+            <p class="disclaimer">This is a model estimate, not a loan approval or rejection decision. The model currently uses the default 0.50 classification threshold.</p>
+        </section>
+        {% endif %}
+
+        <footer>Predictive Pulse · Loan Default Prediction System</footer>
+    </main>
+</div>
+</body>
+</html>
